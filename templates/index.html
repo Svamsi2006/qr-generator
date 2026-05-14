@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #08111f;
+            --panel: rgba(13, 22, 41, 0.82);
+            --panel-border: rgba(162, 184, 255, 0.16);
+            --text: #e8eefc;
+            --muted: #9fb0d3;
+            --accent: #4fd1c5;
+            --accent-strong: #22c55e;
+            --danger: #ff7b7b;
+            --input: rgba(255, 255, 255, 0.06);
+            --shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            min-height: 100vh;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(79, 209, 197, 0.18), transparent 28%),
+                radial-gradient(circle at bottom right, rgba(59, 130, 246, 0.2), transparent 30%),
+                linear-gradient(135deg, #050914, var(--bg));
+        }
+
+        .shell {
+            width: min(1120px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 40px 0 56px;
+        }
+
+        .hero {
+            display: grid;
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            width: fit-content;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(79, 209, 197, 0.12);
+            color: #b7fff4;
+            border: 1px solid rgba(79, 209, 197, 0.24);
+            font-size: 0.9rem;
+            letter-spacing: 0.02em;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(2.4rem, 6vw, 4.8rem);
+            line-height: 0.95;
+            max-width: 9ch;
+        }
+
+        .lede {
+            margin: 0;
+            max-width: 62ch;
+            color: var(--muted);
+            font-size: 1.05rem;
+            line-height: 1.7;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+            gap: 24px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            box-shadow: var(--shadow);
+            border-radius: 24px;
+            backdrop-filter: blur(18px);
+        }
+
+        .form-panel {
+            padding: 24px;
+        }
+
+        .result-panel {
+            padding: 24px;
+            display: grid;
+            align-content: start;
+            gap: 18px;
+        }
+
+        .field-grid {
+            display: grid;
+            gap: 14px;
+        }
+
+        .field,
+        .group {
+            display: grid;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.92rem;
+            color: #c8d3ee;
+        }
+
+        input,
+        select,
+        button {
+            font: inherit;
+        }
+
+        input,
+        select {
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: var(--input);
+            color: var(--text);
+            padding: 13px 14px;
+            border-radius: 14px;
+            outline: none;
+        }
+
+        input::placeholder {
+            color: #7f90b7;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: rgba(79, 209, 197, 0.65);
+            box-shadow: 0 0 0 4px rgba(79, 209, 197, 0.12);
+        }
+
+        .two-col {
+            display: grid;
+            gap: 14px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        button,
+        .download {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
+            border-radius: 14px;
+            text-decoration: none;
+            border: 0;
+            cursor: pointer;
+            padding: 0 18px;
+            font-weight: 700;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            color: #04111a;
+            box-shadow: 0 18px 38px rgba(34, 197, 94, 0.24);
+        }
+
+        .download {
+            color: #d7e5ff;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        button:hover,
+        .download:hover {
+            transform: translateY(-1px);
+        }
+
+        .note,
+        .error {
+            border-radius: 14px;
+            padding: 12px 14px;
+            line-height: 1.5;
+        }
+
+        .note {
+            background: rgba(79, 209, 197, 0.08);
+            color: #c6fffa;
+            border: 1px solid rgba(79, 209, 197, 0.16);
+        }
+
+        .error {
+            background: rgba(255, 123, 123, 0.1);
+            color: #ffb1b1;
+            border: 1px solid rgba(255, 123, 123, 0.18);
+        }
+
+        .qr-frame {
+            display: grid;
+            place-items: center;
+            min-height: 360px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px dashed rgba(255, 255, 255, 0.12);
+        }
+
+        .qr-frame img {
+            width: min(100%, 320px);
+            height: auto;
+            border-radius: 18px;
+            background: white;
+            padding: 14px;
+        }
+
+        .empty-state {
+            color: var(--muted);
+            text-align: center;
+            max-width: 28ch;
+            line-height: 1.6;
+        }
+
+        .section-title {
+            margin: 0 0 6px;
+            font-size: 1.15rem;
+        }
+
+        .section-subtitle {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        [data-section] {
+            display: none;
+        }
+
+        [data-section][data-visible="true"] {
+            display: grid;
+            gap: 14px;
+        }
+
+        @media (max-width: 920px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .shell {
+                width: min(100% - 20px, 1120px);
+                padding: 18px 0 30px;
+            }
+
+            .form-panel,
+            .result-panel {
+                padding: 18px;
+            }
+
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <section class="hero">
+            <div class="eyebrow">Dockerized QR Code Generator</div>
+            <h1>Generate shareable QR codes in seconds.</h1>
+            <p class="lede">
+                Convert text, URLs, or contact cards into downloadable PNG QR codes with a simple Flask UI.
+                Everything runs inside Docker, so the app is easy to build, ship, and demo.
+            </p>
+        </section>
+
+        <section class="layout">
+            <div class="panel form-panel">
+                <form method="POST">
+                    <div class="field-grid">
+                        <div class="field">
+                            <label for="payload_type">QR content type</label>
+                            <select id="payload_type" name="payload_type" onchange="toggleFields()">
+                                <option value="text" {% if form_values.payload_type == 'text' %}selected{% endif %}>Text</option>
+                                <option value="url" {% if form_values.payload_type == 'url' %}selected{% endif %}>URL</option>
+                                <option value="contact" {% if form_values.payload_type == 'contact' %}selected{% endif %}>Contact info</option>
+                            </select>
+                        </div>
+
+                        <div class="field" data-section="text">
+                            <label for="text">Text</label>
+                            <input id="text" name="text" value="{{ form_values.text }}" placeholder="Type any message, note, or label">
+                        </div>
+
+                        <div class="field" data-section="url">
+                            <label for="url">URL</label>
+                            <input id="url" name="url" value="{{ form_values.url }}" placeholder="https://example.com">
+                        </div>
+
+                        <div class="advanced" data-section="contact">
+                            <div class="two-col">
+                                <div class="field">
+                                    <label for="full_name">Full name</label>
+                                    <input id="full_name" name="full_name" value="{{ form_values.full_name }}" placeholder="Jane Doe">
+                                </div>
+                                <div class="field">
+                                    <label for="phone">Phone</label>
+                                    <input id="phone" name="phone" value="{{ form_values.phone }}" placeholder="+1 555 123 4567">
+                                </div>
+                            </div>
+
+                            <div class="two-col">
+                                <div class="field">
+                                    <label for="email">Email</label>
+                                    <input id="email" name="email" value="{{ form_values.email }}" placeholder="jane@example.com">
+                                </div>
+                                <div class="field">
+                                    <label for="organization">Organization</label>
+                                    <input id="organization" name="organization" value="{{ form_values.organization }}" placeholder="Acme Labs">
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label for="title">Title</label>
+                                <input id="title" name="title" value="{{ form_values.title }}" placeholder="Product Manager">
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <button type="submit">Generate QR Code</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <aside class="panel result-panel">
+                <div>
+                    <h2 class="section-title">Preview</h2>
+                    <p class="section-subtitle">The latest generated QR image appears here and can be downloaded as a PNG.</p>
+                </div>
+
+                {% if error %}
+                    <div class="error">{{ error }}</div>
+                {% endif %}
+
+                {% if qr_url %}
+                    <div class="qr-frame">
+                        <img src="{{ qr_url }}" alt="Generated QR code">
+                    </div>
+                    <div class="actions">
+                        <a class="download" href="{{ qr_url }}" download>Download PNG</a>
+                    </div>
+                {% else %}
+                    <div class="qr-frame">
+                        <div class="empty-state">
+                            Your QR code preview will appear here after you generate one.
+                        </div>
+                    </div>
+                {% endif %}
+            </aside>
+        </section>
+    </main>
+
+    <script>
+        function toggleFields() {
+            const type = document.getElementById('payload_type').value;
+            document.querySelectorAll('[data-section]').forEach((element) => {
+                const visible = element.dataset.section === type;
+                element.dataset.visible = visible ? 'true' : 'false';
+            });
+        }
+
+        toggleFields();
+    </script>
+</body>
+</html>
